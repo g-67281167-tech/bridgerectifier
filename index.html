@@ -1,0 +1,747 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Bridge Diode Rectifier Simulator</title>
+<style>
+  :root{
+    --blue:#0a4fa3;
+    --blue2:#073574;
+    --panel:#ffffff;
+    --soft:#f3f7ff;
+    --line:#1a1f2b;
+    --green:#18a74a;
+    --red:#e62828;
+    --yellow:#ffe86b;
+    --ink:#172033;
+    --muted:#64748b;
+    --shadow:0 10px 30px rgba(10, 40, 80, .16);
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0;
+    background:radial-gradient(circle at top left,#eef6ff,#dfe7f5 42%,#eef3fb);
+    font-family:Inter, Segoe UI, Arial, sans-serif;
+    color:var(--ink);
+  }
+  .app{
+    max-width:1280px;
+    margin:0 auto;
+    padding:14px;
+  }
+  .topbar{
+    background:linear-gradient(90deg,var(--blue2),var(--blue));
+    color:#fff;
+    border-radius:18px 18px 8px 8px;
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    padding:14px 18px;
+    box-shadow:var(--shadow);
+  }
+  .brand{display:flex;align-items:center;gap:14px}
+  .logo{
+    width:54px;height:54px;border-radius:14px;
+    background:#071b37;display:grid;place-items:center;
+    box-shadow:inset 0 0 0 2px rgba(255,255,255,.12);
+  }
+  .logo svg{width:43px;height:43px}
+  h1{font-size:26px;line-height:1;margin:0;font-weight:900;letter-spacing:.4px}
+  .subtitle{font-size:14px;opacity:.88;margin-top:4px;font-style:italic;font-weight:600}
+  .top-actions{display:flex;gap:10px;flex-wrap:wrap;justify-content:flex-end}
+  button,.small-btn{
+    border:none;border-radius:10px;padding:9px 12px;
+    font-weight:800;cursor:pointer;background:#fff;color:#0b57ae;
+    box-shadow:0 3px 10px rgba(0,0,0,.12);
+    transition:.15s transform,.15s filter,.15s background;
+  }
+  button:hover,.small-btn:hover{transform:translateY(-1px);filter:brightness(1.02)}
+  button:active,.small-btn:active{transform:translateY(1px)}
+  .layout{
+    display:grid;
+    grid-template-columns:260px 1fr 290px;
+    gap:14px;
+    margin-top:14px;
+  }
+  .card{
+    background:rgba(255,255,255,.92);
+    border:1px solid rgba(42,82,130,.18);
+    border-radius:14px;
+    box-shadow:var(--shadow);
+    overflow:hidden;
+  }
+  .card-title{
+    background:linear-gradient(90deg,#0c7c35,#049b40);
+    color:#fff;font-weight:900;letter-spacing:.4px;
+    text-align:center;padding:8px 10px;font-size:14px;
+  }
+  .blue-title{background:linear-gradient(90deg,#1673dd,#2494ff)}
+  .amber-title{background:linear-gradient(90deg,#d1a000,#f1c40f);color:#17324f}
+  .body{padding:12px}
+  .scope-wrap{background:#07160e;border:5px solid #1b2529;border-radius:8px;padding:4px;position:relative}
+  canvas.scope{width:100%;height:158px;display:block;background:#020806;border-radius:3px}
+  .scope-labels{display:flex;justify-content:space-between;color:#fff;font-size:12px;margin-top:4px;font-weight:800;padding:0 4px}
+  label{font-size:13px;font-weight:700;color:#22314b}
+  .row{display:flex;align-items:center;gap:10px;margin:10px 0;flex-wrap:wrap}
+  .row.between{justify-content:space-between}
+  .control-line{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center;margin:11px 0}
+  input[type=number],select{
+    width:82px;border:1px solid #b9c6dc;border-radius:8px;padding:7px 8px;font-weight:800;background:#fff;
+  }
+  input[type=range]{width:100%}
+  .radio-pill{
+    display:inline-flex;align-items:center;gap:5px;padding:5px 8px;background:#f5f7fb;border:1px solid #d7e1ee;border-radius:10px;margin-right:5px;
+  }
+  .circuit-card{padding:0;min-height:620px;display:flex;flex-direction:column}
+  .circuit-toolbar{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;padding:12px;background:#f7fbff;border-bottom:1px solid #d8e3f2}
+  .toolbar-panel{border:1px solid #d8e3f2;border-radius:12px;background:#fff;padding:10px;min-height:84px}
+  .toolbar-heading{font-weight:900;color:#0756ab;font-size:13px;margin-bottom:8px;text-transform:uppercase;letter-spacing:.25px}
+  .cap-options{display:grid;grid-template-columns:1fr 1fr;gap:4px;font-size:12px}
+  .svg-box{flex:1;padding:8px 12px 4px;display:grid;place-items:center;background:linear-gradient(180deg,#fbfdff,#f4f7fc)}
+  svg#circuit{width:100%;max-width:650px;height:390px;overflow:visible}
+  .wire{stroke:var(--line);stroke-width:4;stroke-linecap:round;fill:none}
+  .wire.light{stroke:#7b879a;stroke-width:3}
+  .node{fill:#111827;stroke:#fff;stroke-width:2}
+  .node.live{fill:#22c55e;filter:drop-shadow(0 0 4px #22c55e)}
+  .source-circle{fill:#fff;stroke:#1d4ed8;stroke-width:3}
+  .source-wave{stroke:#1d4ed8;stroke-width:3;fill:none}
+  .load-rect{fill:#fff;stroke:#111827;stroke-width:3;rx:7}
+  .res-zig{stroke:#111827;stroke-width:3;fill:none}
+  .cap-line{stroke:#111827;stroke-width:4;stroke-linecap:round}
+  .cap-disabled{opacity:.18}
+  .diode-branch{cursor:pointer}
+  .diode-wire{stroke:#1f2937;stroke-width:4;stroke-linecap:round}
+  .diode-symbol polygon{stroke-width:2;stroke:#111827}
+  .diode-symbol line{stroke:#111827;stroke-width:4;stroke-linecap:round}
+  .diode-removed .diode-wire{stroke:#a7b0bd;stroke-dasharray:7 7}
+  .diode-removed .diode-symbol{opacity:.25}
+  .diode-conduct .diode-wire{stroke:#16a34a;filter:drop-shadow(0 0 4px #16a34a)}
+  .diode-conduct .diode-symbol polygon{fill:#22c55e!important}
+  .diode-fault .diode-wire{stroke:#ef4444;filter:drop-shadow(0 0 4px #ef4444)}
+  .dlabel{font-weight:900;font-size:20px;paint-order:stroke;stroke:#fff;stroke-width:5px;stroke-linejoin:round}
+  .rev-badge{font-size:11px;font-weight:900;fill:#fff}
+  .hidden{display:none}
+  .lamp-glass{fill:#fff7aa;stroke:#111827;stroke-width:3}
+  .lamp-off .lamp-glass{fill:#f1f5f9}
+  .lamp-rays{stroke:#facc15;stroke-width:3;stroke-linecap:round;opacity:1}
+  .lamp-off .lamp-rays{opacity:0}
+  .lamp-core{fill:#facc15;opacity:.78}
+  .lamp-off .lamp-core{fill:#94a3b8;opacity:.35}
+  .readouts{display:grid;grid-template-columns:1fr auto;gap:8px;font-size:14px;margin-top:10px}
+  .readouts div{padding:7px 8px;border-bottom:1px solid #e2e8f0;background:#fbfdff}
+  .readouts .val{font-weight:900;text-align:right;min-width:75px;color:#111827}
+  .status-box{margin-top:10px;border-radius:12px;overflow:hidden;border:1px solid #cde8d6}
+  .status-head{background:#03a63c;color:#fff;font-weight:900;text-align:center;padding:8px;font-size:13px}
+  .status-grid{display:grid;grid-template-columns:1fr auto;gap:0;background:#fff;font-size:13px}
+  .status-grid div{padding:8px;border-bottom:1px solid #e6eef7}
+  .status-grid div:nth-child(even){font-weight:900;text-align:right}
+  .status-bottom{background:#d8ffe2;color:#075c25;text-align:center;font-weight:1000;padding:10px}
+  .diode-panel{padding:12px;background:#eef5ff;border-top:1px solid #d8e3f2}
+  .diode-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+  .diode-control{
+    border:2px solid #d9e4f3;border-radius:12px;background:#fff;padding:10px;text-align:center;
+  }
+  .diode-control[data-diode=A]{border-color:#ffb5b5;background:#fff7f7}
+  .diode-control[data-diode=B]{border-color:#b5c7ff;background:#f7f8ff}
+  .diode-control[data-diode=C]{border-color:#b4ebc2;background:#f7fff8}
+  .diode-control[data-diode=D]{border-color:#dec4ff;background:#fbf7ff}
+  .diode-control .big{font-weight:1000;font-size:20px;margin-bottom:5px}
+  .mini-diode{font-size:26px;font-weight:900;line-height:1}
+  .checkrow{display:flex;justify-content:center;gap:10px;margin-top:7px;font-size:12px;align-items:center;flex-wrap:wrap}
+  .preset-strip{display:flex;gap:8px;overflow:auto;padding:12px;background:#dfe8f7;border-top:1px solid #cbd8ea}
+  .preset{min-width:112px;padding:8px;border-radius:10px;border:1px solid #c2d0e4;background:#fff;text-align:center;font-size:12px;font-weight:900;cursor:pointer;box-shadow:0 3px 8px rgba(0,0,0,.08)}
+  .preset:hover{background:#f8fbff}
+  .hint{font-size:12px;color:#596b82;line-height:1.4;margin-top:8px}
+  .toast{
+    position:fixed;right:18px;bottom:18px;background:#10213a;color:#fff;padding:12px 14px;border-radius:14px;
+    box-shadow:var(--shadow);max-width:360px;display:none;z-index:10;font-size:14px;line-height:1.35;
+  }
+  .toast.show{display:block;animation:pop .2s ease-out}
+  @keyframes pop{from{transform:translateY(8px);opacity:.2}to{transform:translateY(0);opacity:1}}
+  @media(max-width:1050px){
+    .layout{grid-template-columns:1fr;}
+    .circuit-toolbar{grid-template-columns:1fr;}
+    .diode-grid{grid-template-columns:repeat(2,1fr)}
+    svg#circuit{height:350px}
+  }
+  @media(max-width:560px){
+    h1{font-size:19px}.subtitle{font-size:12px}.topbar{align-items:flex-start;gap:12px;flex-direction:column}
+    .diode-grid{grid-template-columns:1fr}.cap-options{grid-template-columns:1fr}
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="topbar">
+    <div class="brand">
+      <div class="logo" aria-hidden="true">
+        <svg viewBox="0 0 100 100">
+          <rect x="10" y="10" width="80" height="80" rx="16" fill="#ffd91f" transform="rotate(45 50 50)"/>
+          <path d="M22 50h18l8-14v28l-8-14H22z" fill="#081b38"/>
+          <path d="M78 50H60l-8 14V36l8 14h18z" fill="#081b38"/>
+          <path d="M50 20v18M50 62v18" stroke="#081b38" stroke-width="8" stroke-linecap="round"/>
+        </svg>
+      </div>
+      <div>
+        <h1>BRIDGE DIODE RECTIFIER SIMULATOR</h1>
+        <div class="subtitle">Interactive CRO output when source, capacitor, diode removal and diode direction are changed</div>
+      </div>
+    </div>
+    <div class="top-actions">
+      <button id="resetBtn">↻ RESET</button>
+      <button id="helpBtn">? HELP</button>
+    </div>
+  </header>
+
+  <main class="layout">
+    <section class="card">
+      <div class="card-title">INPUT (CRO)</div>
+      <div class="body">
+        <div class="scope-wrap">
+          <canvas id="inputScope" class="scope" width="520" height="316"></canvas>
+          <div class="scope-labels"><span>5 V/div</span><span>5 ms/div</span></div>
+        </div>
+      </div>
+      <div class="card-title blue-title">1. SOURCE</div>
+      <div class="body">
+        <div class="row">
+          <label class="radio-pill"><input type="radio" name="sourceType" value="AC" checked> AC</label>
+          <label class="radio-pill"><input type="radio" name="sourceType" value="DC"> DC</label>
+        </div>
+        <div class="control-line">
+          <label for="amp">Amplitude (V)</label>
+          <input id="amp" type="number" min="1" max="30" step="1" value="10">
+        </div>
+        <input id="ampRange" type="range" min="1" max="30" step="1" value="10">
+        <div class="control-line">
+          <label for="freq">Frequency (Hz)</label>
+          <input id="freq" type="number" min="10" max="200" step="1" value="50">
+        </div>
+        <input id="freqRange" type="range" min="10" max="200" step="1" value="50">
+        <div class="hint">DC mode shows a flat input line. AC mode shows a sine wave and allows full-wave or half-wave rectification patterns to appear.</div>
+      </div>
+    </section>
+
+    <section class="card circuit-card">
+      <div class="circuit-toolbar">
+        <div class="toolbar-panel">
+          <div class="toolbar-heading">2. Bridge Diodes</div>
+          <div class="hint">Use the diode cards below to install/remove any diode, or reverse its direction. The live conducting path glows green.</div>
+        </div>
+        <div class="toolbar-panel">
+          <div class="toolbar-heading">3. Capacitor</div>
+          <div class="cap-options">
+            <label><input type="radio" name="cap" value="0" checked> None</label>
+            <label><input type="radio" name="cap" value="100"> 100 µF</label>
+            <label><input type="radio" name="cap" value="470"> 470 µF</label>
+            <label><input type="radio" name="cap" value="1000"> 1000 µF</label>
+            <label><input type="radio" name="cap" value="2200"> 2200 µF</label>
+          </div>
+        </div>
+        <div class="toolbar-panel">
+          <div class="toolbar-heading">Experiment Ideas</div>
+          <div class="hint">Try: remove A, remove B and D, reverse C, then compare the CRO output and bulb brightness.</div>
+        </div>
+      </div>
+
+      <div class="svg-box">
+        <svg id="circuit" viewBox="0 0 680 400" role="img" aria-label="Bridge diode rectifier circuit diagram">
+          <defs>
+            <filter id="glow" x="-60%" y="-60%" width="220%" height="220%">
+              <feGaussianBlur stdDeviation="3" result="blur"/>
+              <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+            </filter>
+          </defs>
+
+          <!-- Source and wires -->
+          <text x="38" y="58" font-weight="900" fill="#0f172a">Source</text>
+          <circle cx="78" cy="204" r="34" class="source-circle"/>
+          <path id="srcSymbol" class="source-wave" d="M50 204 C58 184,68 184,76 204 S94 224,106 204"/>
+          <text id="srcTypeText" x="58" y="257" font-size="16" font-weight="900" fill="#1d4ed8">AC</text>
+          <line id="wireSourceTop" x1="78" y1="170" x2="78" y2="96" class="wire"/>
+          <line x1="78" y1="96" x2="330" y2="96" class="wire"/>
+          <line id="wireSourceBottom" x1="78" y1="238" x2="78" y2="324" class="wire"/>
+          <line x1="78" y1="324" x2="330" y2="324" class="wire"/>
+
+          <!-- Bridge nodes -->
+          <line x1="330" y1="96" x2="490" y2="204" class="wire light"/>
+          <line x1="490" y1="204" x2="330" y2="324" class="wire light"/>
+          <line x1="330" y1="324" x2="170" y2="204" class="wire light"/>
+          <line x1="170" y1="204" x2="330" y2="96" class="wire light"/>
+
+          <g id="branchA" class="diode-branch" data-diode="A"></g>
+          <g id="branchB" class="diode-branch" data-diode="B"></g>
+          <g id="branchC" class="diode-branch" data-diode="C"></g>
+          <g id="branchD" class="diode-branch" data-diode="D"></g>
+
+          <circle id="nodeTop" cx="330" cy="96" r="7" class="node"/>
+          <circle id="nodeRight" cx="490" cy="204" r="7" class="node"/>
+          <circle id="nodeBottom" cx="330" cy="324" r="7" class="node"/>
+          <circle id="nodeLeft" cx="170" cy="204" r="7" class="node"/>
+
+          <!-- Output branch -->
+          <line x1="490" y1="204" x2="585" y2="204" class="wire"/>
+          <line x1="170" y1="204" x2="170" y2="354" class="wire"/>
+          <line x1="170" y1="354" x2="585" y2="354" class="wire"/>
+          <circle id="nodeOutTop" cx="585" cy="204" r="6" class="node"/>
+          <circle id="nodeOutBottom" cx="585" cy="354" r="6" class="node"/>
+          <text x="548" y="185" fill="#e11d48" font-weight="900">+ Vout</text>
+          <text x="596" y="356" fill="#334155" font-weight="900">0 V</text>
+
+          <!-- Capacitor -->
+          <g id="capSvg" class="cap-disabled">
+            <line x1="535" y1="220" x2="535" y2="264" class="cap-line"/>
+            <line x1="557" y1="220" x2="557" y2="264" class="cap-line"/>
+            <line x1="546" y1="204" x2="546" y2="220" class="wire"/>
+            <line x1="546" y1="264" x2="546" y2="354" class="wire"/>
+            <text x="514" y="250" font-weight="900">C</text>
+            <text x="563" y="226" font-size="18" font-weight="900">+</text>
+          </g>
+
+          <!-- Load resistor and lamp -->
+          <text x="608" y="236" font-weight="900">Load</text>
+          <text x="613" y="254" font-size="13">(R)</text>
+          <path class="res-zig" d="M585 204 L585 222 L572 230 L598 244 L572 258 L598 272 L572 286 L598 300 L585 308 L585 324"/>
+          <line x1="585" y1="324" x2="585" y2="354" class="wire"/>
+
+          <g id="lamp" transform="translate(624 300)" class="lamp-off">
+            <line class="lamp-rays" x1="-30" y1="-18" x2="-44" y2="-29"/>
+            <line class="lamp-rays" x1="0" y1="-30" x2="0" y2="-48"/>
+            <line class="lamp-rays" x1="30" y1="-18" x2="44" y2="-29"/>
+            <circle class="lamp-glass" cx="0" cy="0" r="22"/>
+            <path class="lamp-core" d="M-10 4 C-4 -10,4 -10,10 4 C5 2,0 12,-10 4Z"/>
+            <rect x="-11" y="20" width="22" height="14" rx="3" fill="#334155"/>
+            <line x1="-8" y1="37" x2="8" y2="37" stroke="#334155" stroke-width="4" stroke-linecap="round"/>
+          </g>
+        </svg>
+      </div>
+
+      <div class="diode-panel">
+        <div class="diode-grid" id="diodeControls"></div>
+      </div>
+      <div class="preset-strip" id="presetStrip">
+        <div class="preset" data-preset="all">All Diodes ON</div>
+        <div class="preset" data-preset="removeA">Remove A</div>
+        <div class="preset" data-preset="removeB">Remove B</div>
+        <div class="preset" data-preset="removeC">Remove C</div>
+        <div class="preset" data-preset="removeD">Remove D</div>
+        <div class="preset" data-preset="removeBD">Remove B & D</div>
+        <div class="preset" data-preset="removeABC">Remove A, B & C</div>
+        <div class="preset" data-preset="revC">Reverse C</div>
+        <div class="preset" data-preset="revAC">Reverse A & C</div>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-title">OUTPUT (CRO)</div>
+      <div class="body">
+        <div class="scope-wrap">
+          <canvas id="outputScope" class="scope" width="580" height="316"></canvas>
+          <div class="scope-labels"><span>5 V/div</span><span>5 ms/div</span></div>
+        </div>
+        <div class="readouts">
+          <div>Vmax</div><div class="val" id="vmax">0.0 V</div>
+          <div>Vavg</div><div class="val" id="vavg">0.0 V</div>
+          <div>Vripple</div><div class="val" id="vripple">0.0 V</div>
+          <div>Bulb</div><div class="val" id="bulbText">OFF</div>
+        </div>
+        <div class="status-box">
+          <div class="status-head">CIRCUIT STATUS</div>
+          <div class="status-grid">
+            <div>Diodes installed</div><div id="installedCount">4</div>
+            <div>Reversed diode(s)</div><div id="reversedList">None</div>
+            <div>Rectification</div><div id="rectType">Full wave</div>
+            <div>Output</div><div id="outputType">Pulsating DC</div>
+          </div>
+          <div class="status-bottom" id="bulbStatus">BULB: OFF</div>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+(function(){
+  const DIODE_COLORS = {A:'#ff2b2b', B:'#293fff', C:'#14a83b', D:'#8a2be2'};
+  const node = {
+    top:[330,96], right:[490,204], bottom:[330,324], left:[170,204]
+  };
+  const diodeGeom = {
+    A:{from:node.left,to:node.top,label:[256,148]},
+    B:{from:node.top,to:node.right,label:[410,145]},
+    C:{from:node.bottom,to:node.right,label:[412,273]},
+    D:{from:node.left,to:node.bottom,label:[253,274]}
+  };
+  const state = {
+    source:'AC', amp:10, freq:50, cap:0,
+    diodes:{
+      A:{installed:true,reversed:false},
+      B:{installed:true,reversed:false},
+      C:{installed:true,reversed:false},
+      D:{installed:true,reversed:false}
+    },
+    t:0, lastConducting:[], fault:false
+  };
+  const VD = 0.7;
+  const SAMPLES = 900;
+  const WINDOW_SEC = 0.05;
+
+  const $ = sel => document.querySelector(sel);
+  const $$ = sel => [...document.querySelectorAll(sel)];
+
+  function createDiodeBranches(){
+    Object.keys(diodeGeom).forEach(name=>{
+      const g = document.getElementById('branch'+name);
+      g.innerHTML = '';
+      const {from,to,label} = diodeGeom[name];
+      const [x1,y1]=from, [x2,y2]=to;
+      const wire = document.createElementNS('http://www.w3.org/2000/svg','line');
+      wire.setAttribute('x1',x1); wire.setAttribute('y1',y1);
+      wire.setAttribute('x2',x2); wire.setAttribute('y2',y2);
+      wire.setAttribute('class','diode-wire');
+      g.appendChild(wire);
+
+      const midX=(x1+x2)/2, midY=(y1+y2)/2;
+      const angle = Math.atan2(y2-y1,x2-x1)*180/Math.PI;
+      const sym = document.createElementNS('http://www.w3.org/2000/svg','g');
+      sym.setAttribute('id','sym'+name);
+      sym.setAttribute('class','diode-symbol');
+      sym.setAttribute('data-angle',angle.toString());
+      sym.setAttribute('data-x',midX.toString());
+      sym.setAttribute('data-y',midY.toString());
+      const back = document.createElementNS('http://www.w3.org/2000/svg','rect');
+      back.setAttribute('x','-27');back.setAttribute('y','-19');back.setAttribute('width','54');back.setAttribute('height','38');
+      back.setAttribute('rx','8');back.setAttribute('fill','#fff');back.setAttribute('opacity','.9');
+      const tri = document.createElementNS('http://www.w3.org/2000/svg','polygon');
+      tri.setAttribute('points','-16,-12 -16,12 5,0');
+      tri.setAttribute('fill',DIODE_COLORS[name]);
+      const bar = document.createElementNS('http://www.w3.org/2000/svg','line');
+      bar.setAttribute('x1','10');bar.setAttribute('y1','-14');bar.setAttribute('x2','10');bar.setAttribute('y2','14');
+      sym.appendChild(back); sym.appendChild(tri); sym.appendChild(bar);
+      g.appendChild(sym);
+
+      const text = document.createElementNS('http://www.w3.org/2000/svg','text');
+      text.setAttribute('x',label[0]); text.setAttribute('y',label[1]);
+      text.setAttribute('class','dlabel'); text.setAttribute('fill',DIODE_COLORS[name]);
+      text.textContent=name;
+      g.appendChild(text);
+
+      const rev = document.createElementNS('http://www.w3.org/2000/svg','g');
+      rev.setAttribute('id','revBadge'+name); rev.setAttribute('class','hidden');
+      const cx = label[0]+24, cy = label[1]-5;
+      const r = document.createElementNS('http://www.w3.org/2000/svg','rect');
+      r.setAttribute('x',cx-14);r.setAttribute('y',cy-13);r.setAttribute('width','41');r.setAttribute('height','18');r.setAttribute('rx','8');
+      r.setAttribute('fill','#ef4444');
+      const rt = document.createElementNS('http://www.w3.org/2000/svg','text');
+      rt.setAttribute('x',cx-9);rt.setAttribute('y',cy);rt.setAttribute('class','rev-badge');
+      rt.textContent='REV';
+      rev.appendChild(r);rev.appendChild(rt);g.appendChild(rev);
+
+      g.addEventListener('click',()=>{
+        state.diodes[name].installed = !state.diodes[name].installed;
+        updateControlsFromState(); updateAll();
+      });
+    });
+  }
+
+  function createDiodeControls(){
+    const box = $('#diodeControls');
+    box.innerHTML = '';
+    Object.keys(state.diodes).forEach(d=>{
+      const div = document.createElement('div');
+      div.className = 'diode-control';
+      div.dataset.diode = d;
+      div.innerHTML = `
+        <div class="big" style="color:${DIODE_COLORS[d]}">Diode ${d}</div>
+        <div class="mini-diode" style="color:${DIODE_COLORS[d]}">►|</div>
+        <div class="checkrow">
+          <label><input id="${d}_installed" type="checkbox" checked> ON</label>
+          <label><input id="${d}_rev" type="checkbox"> Reverse</label>
+        </div>`;
+      box.appendChild(div);
+      div.querySelector(`#${d}_installed`).addEventListener('change',e=>{
+        state.diodes[d].installed = e.target.checked;
+        updateAll();
+      });
+      div.querySelector(`#${d}_rev`).addEventListener('change',e=>{
+        state.diodes[d].reversed = e.target.checked;
+        updateAll();
+      });
+    });
+  }
+
+  function installedNormal(d){return state.diodes[d].installed && !state.diodes[d].reversed;}
+  function installedReversed(d){return state.diodes[d].installed && state.diodes[d].reversed;}
+
+  function conductionForVin(v){
+    const mag = Math.max(Math.abs(v) - 2*VD, 0);
+    if(mag <= 0.02){ return {value:0, conducting:[], conflict:false}; }
+    const posInput = v >= 0;
+    let positivePath = [], negativePath = [];
+    if(posInput){
+      if(installedNormal('B') && installedNormal('D')) positivePath = ['B','D'];
+      if(installedReversed('A') && installedReversed('C')) negativePath = ['A','C'];
+    }else{
+      if(installedNormal('A') && installedNormal('C')) positivePath = ['A','C'];
+      if(installedReversed('B') && installedReversed('D')) negativePath = ['B','D'];
+    }
+    const conflict = positivePath.length && negativePath.length;
+    if(conflict) return {value:0, conducting:[...positivePath,...negativePath], conflict:true};
+    if(positivePath.length) return {value:mag, conducting:positivePath, conflict:false};
+    if(negativePath.length) return {value:-mag, conducting:negativePath, conflict:false};
+    return {value:0, conducting:[], conflict:false};
+  }
+
+  function generateWaveforms(){
+    const input=[], raw=[], time=[];
+    let fault = false;
+    for(let i=0;i<SAMPLES;i++){
+      const t = i/(SAMPLES-1)*WINDOW_SEC;
+      const v = state.source === 'AC'
+        ? state.amp * Math.sin(2*Math.PI*state.freq*t)
+        : state.amp;
+      const c = conductionForVin(v);
+      input.push(v); raw.push(c.value); time.push(t);
+      if(c.conflict) fault = true;
+    }
+    const output = applyCapacitor(raw);
+    state.fault = fault;
+    return {input, raw, output, time};
+  }
+
+  function applyCapacitor(raw){
+    if(Number(state.cap) <= 0) return raw.slice();
+    const C = Number(state.cap) * 1e-6;
+    const R = 220;
+    const tau = Math.max(R*C, 0.001);
+    const dt = WINDOW_SEC/SAMPLES;
+    const decay = Math.exp(-dt/tau);
+    let capV = 0;
+    const out = [];
+    for(let i=0;i<raw.length;i++){
+      const target = raw[i];
+      if(Math.abs(target) < 0.02){
+        capV *= decay;
+      }else if(capV === 0 || Math.sign(target) === Math.sign(capV)){
+        if(Math.abs(target) > Math.abs(capV)) capV = target;
+        else capV *= decay;
+      }else{
+        capV *= decay;
+        if(Math.abs(target) > Math.abs(capV)*1.25) capV = target;
+      }
+      if(Math.abs(capV) < 0.01) capV = 0;
+      out.push(capV);
+    }
+    return out;
+  }
+
+  function drawScope(canvas, data, opts={}){
+    const ctx = canvas.getContext('2d');
+    const w = canvas.width, h = canvas.height;
+    ctx.clearRect(0,0,w,h);
+    ctx.fillStyle = '#020806'; ctx.fillRect(0,0,w,h);
+    const pad = 18;
+    const mid = h/2;
+    const divX = 10, divY = 8;
+    ctx.lineWidth = 1;
+    for(let i=0;i<=divX;i++){
+      const x = pad + (w-2*pad)*i/divX;
+      ctx.strokeStyle = i===0 || i===divX ? '#1f6b37' : 'rgba(35,177,76,.45)';
+      ctx.beginPath();ctx.moveTo(x,pad);ctx.lineTo(x,h-pad);ctx.stroke();
+    }
+    for(let j=0;j<=divY;j++){
+      const y = pad + (h-2*pad)*j/divY;
+      ctx.strokeStyle = j===divY/2 ? 'rgba(100,255,140,.85)' : 'rgba(35,177,76,.35)';
+      ctx.beginPath();ctx.moveTo(pad,y);ctx.lineTo(w-pad,y);ctx.stroke();
+    }
+    ctx.strokeStyle = 'rgba(80,255,120,.14)';
+    for(let i=0;i<=divX*5;i++){
+      const x = pad + (w-2*pad)*i/(divX*5);
+      ctx.beginPath();ctx.moveTo(x,mid-3);ctx.lineTo(x,mid+3);ctx.stroke();
+    }
+    const scale = opts.scale || 5;
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = opts.color || '#40ff66';
+    ctx.shadowBlur = 10; ctx.shadowColor = opts.color || '#40ff66';
+    ctx.beginPath();
+    data.forEach((v,i)=>{
+      const x = pad + (w-2*pad)*i/(data.length-1);
+      const y = mid - v/scale*((h-2*pad)/divY);
+      const yy = Math.max(pad, Math.min(h-pad, y));
+      if(i===0) ctx.moveTo(x,yy); else ctx.lineTo(x,yy);
+    });
+    ctx.stroke();
+    ctx.shadowBlur = 0;
+    ctx.fillStyle = 'rgba(255,255,255,.85)';
+    ctx.font = 'bold 14px Segoe UI, Arial';
+    ctx.fillText('+10', 5, pad+7);
+    ctx.fillText('0', 10, mid+4);
+    ctx.fillText('-10', 5, h-pad);
+  }
+
+  function calcMetrics(output){
+    const start = Math.floor(output.length*0.15);
+    const arr = output.slice(start);
+    const vmax = Math.max(...arr.map(v=>Math.abs(v)));
+    const avg = arr.reduce((a,b)=>a+b,0)/arr.length;
+    const ripple = Math.max(...arr)-Math.min(...arr);
+    const avgAbs = arr.reduce((a,b)=>a+Math.abs(b),0)/arr.length;
+    return {vmax, avg, ripple, avgAbs};
+  }
+
+  function describeCircuit(metrics){
+    const pNormal = installedNormal('B') && installedNormal('D');
+    const nNormal = installedNormal('A') && installedNormal('C');
+    const pInv = installedReversed('A') && installedReversed('C');
+    const nInv = installedReversed('B') && installedReversed('D');
+    const normalCount = (pNormal?1:0) + (nNormal?1:0);
+    const invCount = (pInv?1:0) + (nInv?1:0);
+    let rect = 'No conduction path';
+    if(state.fault) rect = 'Conflict / wrong diode direction';
+    else if(normalCount===2 && invCount===0) rect = state.source==='AC' ? 'Full wave' : 'DC bridge path';
+    else if(normalCount===1 && invCount===0) rect = 'Half wave';
+    else if(normalCount===0 && invCount===2) rect = state.source==='AC' ? 'Full wave, reversed polarity' : 'Reverse DC path';
+    else if(invCount===1 && normalCount===0) rect = 'Half wave, reversed polarity';
+    else if(normalCount>0 && invCount>0) rect = 'Mixed polarity output';
+
+    let outputType = 'No output';
+    if(metrics.avgAbs > 0.4){
+      if(state.fault) outputType = 'Unsafe / unstable';
+      else if(Number(state.cap)>0) outputType = metrics.avg < -0.2 ? 'Smoothed negative DC' : 'Smoothed DC';
+      else outputType = metrics.avg < -0.2 ? 'Pulsating negative DC' : 'Pulsating DC';
+    }
+    return {rect, outputType};
+  }
+
+  function updateDiagram(conducting=[]){
+    Object.keys(state.diodes).forEach(d=>{
+      const g = $('#branch'+d);
+      const sym = $('#sym'+d);
+      const revBadge = $('#revBadge'+d);
+      const s = state.diodes[d];
+      g.classList.toggle('diode-removed', !s.installed);
+      g.classList.toggle('diode-conduct', s.installed && conducting.includes(d) && !state.fault);
+      g.classList.toggle('diode-fault', s.installed && conducting.includes(d) && state.fault);
+      revBadge.classList.toggle('hidden', !s.reversed);
+      const angle = Number(sym.dataset.angle) + (s.reversed ? 180 : 0);
+      sym.setAttribute('transform',`translate(${sym.dataset.x} ${sym.dataset.y}) rotate(${angle})`);
+    });
+    $('#capSvg').classList.toggle('cap-disabled', Number(state.cap)<=0);
+    const live = conducting.length && !state.fault;
+    ['nodeTop','nodeRight','nodeBottom','nodeLeft','nodeOutTop','nodeOutBottom'].forEach(id=>$('#'+id).classList.toggle('live', live));
+  }
+
+  function updateControlsFromState(){
+    $$("input[name='sourceType']").forEach(r=>r.checked = r.value===state.source);
+    $('#amp').value=state.amp; $('#ampRange').value=state.amp;
+    $('#freq').value=state.freq; $('#freqRange').value=state.freq;
+    $$("input[name='cap']").forEach(r=>r.checked = Number(r.value)===Number(state.cap));
+    Object.keys(state.diodes).forEach(d=>{
+      const inst = $('#'+d+'_installed');
+      const rev = $('#'+d+'_rev');
+      if(inst) inst.checked = state.diodes[d].installed;
+      if(rev) rev.checked = state.diodes[d].reversed;
+    });
+    $('#srcTypeText').textContent = state.source;
+    $('#srcSymbol').setAttribute('d', state.source==='AC'
+      ? 'M50 204 C58 184,68 184,76 204 S94 224,106 204'
+      : 'M51 196 H72 M84 196 H105 M54 212 H102');
+  }
+
+  function updateReadouts(metrics){
+    $('#vmax').textContent = metrics.vmax.toFixed(1)+' V';
+    $('#vavg').textContent = metrics.avg.toFixed(1)+' V';
+    $('#vripple').textContent = metrics.ripple.toFixed(1)+' V';
+    const bulbOn = metrics.avgAbs > 0.55 && !state.fault;
+    $('#lamp').classList.toggle('lamp-off', !bulbOn);
+    $('#bulbText').textContent = bulbOn ? 'ON' : 'OFF';
+    $('#bulbText').style.color = bulbOn ? '#0c9a37' : '#64748b';
+    $('#bulbStatus').textContent = 'BULB: ' + (bulbOn ? 'ON' : 'OFF');
+    $('#bulbStatus').style.background = bulbOn ? '#d8ffe2' : '#eef2f7';
+    $('#bulbStatus').style.color = bulbOn ? '#075c25' : '#475569';
+    $('#installedCount').textContent = Object.values(state.diodes).filter(d=>d.installed).length;
+    const rev = Object.keys(state.diodes).filter(d=>state.diodes[d].installed && state.diodes[d].reversed);
+    $('#reversedList').textContent = rev.length ? rev.join(', ') : 'None';
+    const desc = describeCircuit(metrics);
+    $('#rectType').textContent = desc.rect;
+    $('#outputType').textContent = desc.outputType;
+  }
+
+  function updateAll(){
+    updateControlsFromState();
+    const waves = generateWaveforms();
+    drawScope($('#inputScope'), waves.input, {color:'#40ff66'});
+    drawScope($('#outputScope'), waves.output, {color: state.fault ? '#ff5252' : '#40ff66'});
+    const nowV = state.source==='AC'
+      ? state.amp*Math.sin(2*Math.PI*state.freq*(performance.now()/1000))
+      : state.amp;
+    const now = conductionForVin(nowV);
+    updateDiagram(now.conducting);
+    updateReadouts(calcMetrics(waves.output));
+  }
+
+  function setPreset(name){
+    Object.keys(state.diodes).forEach(d=>{state.diodes[d].installed=true;state.diodes[d].reversed=false;});
+    if(name==='removeA') state.diodes.A.installed=false;
+    if(name==='removeB') state.diodes.B.installed=false;
+    if(name==='removeC') state.diodes.C.installed=false;
+    if(name==='removeD') state.diodes.D.installed=false;
+    if(name==='removeBD'){state.diodes.B.installed=false;state.diodes.D.installed=false;}
+    if(name==='removeABC'){state.diodes.A.installed=false;state.diodes.B.installed=false;state.diodes.C.installed=false;}
+    if(name==='revC') state.diodes.C.reversed=true;
+    if(name==='revAC'){state.diodes.A.reversed=true;state.diodes.C.reversed=true;}
+    updateAll();
+  }
+
+  function reset(){
+    state.source='AC'; state.amp=10; state.freq=50; state.cap=0;
+    Object.keys(state.diodes).forEach(d=>{state.diodes[d].installed=true;state.diodes[d].reversed=false;});
+    updateAll();
+  }
+
+  function showToast(html){
+    const t = $('#toast');
+    t.innerHTML = html;
+    t.classList.add('show');
+    clearTimeout(t.timer);
+    t.timer = setTimeout(()=>t.classList.remove('show'), 8000);
+  }
+
+  function bindEvents(){
+    $$('input[name="sourceType"]').forEach(r=>r.addEventListener('change',e=>{state.source=e.target.value;updateAll();}));
+    function syncNumRange(num, range, key){
+      const n = $(num), r = $(range);
+      const fn = e=>{state[key]=Number(e.target.value); n.value=state[key]; r.value=state[key]; updateAll();};
+      n.addEventListener('input',fn); r.addEventListener('input',fn);
+    }
+    syncNumRange('#amp','#ampRange','amp');
+    syncNumRange('#freq','#freqRange','freq');
+    $$('input[name="cap"]').forEach(r=>r.addEventListener('change',e=>{state.cap=Number(e.target.value);updateAll();}));
+    $('#resetBtn').addEventListener('click',reset);
+    $('#helpBtn').addEventListener('click',()=>showToast('<b>How to use:</b><br>1. Choose AC or DC input.<br>2. Select capacitor value. Larger capacitance gives smoother DC.<br>3. Tick ON to install a diode, untick to remove it.<br>4. Tick Reverse to flip any diode direction.<br>5. Watch the output CRO, bulb and circuit status.'));
+    $('#presetStrip').addEventListener('click',e=>{
+      const p = e.target.closest('.preset');
+      if(p) setPreset(p.dataset.preset);
+    });
+  }
+
+  function animate(){
+    const nowV = state.source==='AC'
+      ? state.amp*Math.sin(2*Math.PI*state.freq*(performance.now()/1000))
+      : state.amp;
+    const c = conductionForVin(nowV);
+    updateDiagram(c.conducting);
+    requestAnimationFrame(animate);
+  }
+
+  createDiodeBranches();
+  createDiodeControls();
+  bindEvents();
+  reset();
+  animate();
+})();
+</script>
+</body>
+</html>
